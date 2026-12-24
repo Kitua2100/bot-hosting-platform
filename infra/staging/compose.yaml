@@ -36,7 +36,7 @@ services:
       NODE_ENV: staging
       PGSSL: "false"
       DATABASE_URL: postgresql://botnexa:${POSTGRES_PASSWORD}@postgres:5432/botnexa
-    command: ["node", "/app/db/migrate.mjs"]
+    command: ["node", "/app/db/scripts/migrate.mjs"]
     depends_on:
       postgres: { condition: service_healthy }
     networks: [private]
