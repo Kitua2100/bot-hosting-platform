@@ -135,7 +135,7 @@ app.post("/v1/internal/nodes/:nodeId/claim", async (req, reply) => {
     const nodeResult = await client.query("SELECT id,status,capacity_cpu,capacity_memory_mb,allocated_cpu,allocated_memory_mb FROM hosting_nodes WHERE id=$1 FOR UPDATE", [nodeId]);
     const node = nodeResult.rows[0];
     if (!node || node.status !== "ready") { await client.query("COMMIT"); return reply.code(409).send({ error: "node_not_ready" }); }
-    const jobResult = await client.query("SELECT id,bot_slug,cpu_units,memory_mb FROM deployments WHERE status='pending' AND cpu_units <= $1 AND memory_mb <= $2 ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1", [node.capacity_cpu - node.allocated_cpu, node.capacity_memory_mb - node.allocated_memory_mb]);
+    const jobResult = await client.query("SELECT id,bot_slug,cpu_units,memory_mb FROM deployments WHERE status='queued' AND cpu_units <= $1 AND memory_mb <= $2 ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1", [node.capacity_cpu - node.allocated_cpu, node.capacity_memory_mb - node.allocated_memory_mb]);
     const job = jobResult.rows[0];
     if (!job) { await client.query("COMMIT"); return { deployment: null }; }
     await client.query("UPDATE hosting_nodes SET allocated_cpu=allocated_cpu+$1,allocated_memory_mb=allocated_memory_mb+$2 WHERE id=$3", [job.cpu_units, job.memory_mb, nodeId]);
