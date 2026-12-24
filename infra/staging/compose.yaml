@@ -1,0 +1,72 @@
+name: botnexa-staging
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: botnexa
+      POSTGRES_USER: botnexa
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    ports: ["127.0.0.1:5432:5432"]
+    networks: [private]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U botnexa -d botnexa]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: [redis-server, --appendonly, "yes", --requirepass, ${REDIS_PASSWORD:?Set REDIS_PASSWORD}]
+    volumes: [redis_data:/data]
+    networks: [private]
+    healthcheck:
+      test: [CMD-SHELL, redis-cli -a "${REDIS_PASSWORD}" ping | grep -q PONG]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  migrate:
+    image: botnexa-api:staging
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+    env_file: .env
+    environment:
+      NODE_ENV: staging
+      PGSSL: "false"
+      DATABASE_URL: postgresql://botnexa:${POSTGRES_PASSWORD}@postgres:5432/botnexa
+    command: ["node", "/app/db/scripts/migrate.mjs"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [private]
+    restart: "no"
+  api:
+    image: botnexa-api:staging
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: staging
+      PGSSL: "false"
+      DATABASE_URL: postgresql://botnexa:${POSTGRES_PASSWORD}@postgres:5432/botnexa
+    ports: ["127.0.0.1:8787:8787"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    networks: [private]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 768M }
+volumes:
+  postgres_data:
+  redis_data:
+networks:
+  private:
+    internal: false

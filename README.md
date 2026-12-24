@@ -1,59 +1,61 @@
-# Independent WhatsApp Bot Hosting Platform
+# BotNexa
 
-An independent, multi-tenant platform for discovering, deploying, managing, and paying for hosted WhatsApp bots.
+**Bot hosting, automation and marketplace — one platform.**
+
+BotNexa is an independent multi-tenant platform for discovering, deploying and managing hosted WhatsApp bots. It supports individual customers and business teams, a first-party and reviewed third-party catalogue, automated hosting, and a combined subscription and wallet business model.
+
+## Brand and domains
+
+- Website: [botnexa.com](https://botnexa.com)
+- Customer area: `botnexa.com/dashboard`
+- My bots: `botnexa.com/my-bots`
+- Catalogue: `botnexa.com/bots`
+- Top up: `botnexa.com/top-up`
+- Support: `botnexa.com/support`
+- API: `api.botnexa.com`
+- Staging: `staging.botnexa.com`
+
+These are planned hostnames; domain ownership and DNS activation are separate operational steps.
 
 ## Product decisions
 
-- **Bot catalogue:** first-party and approved third-party bots.
-- **Third-party publishing:** review required before public listing or customer deployment.
-- **Customer access:** individual accounts and business/team organizations.
-- **Commercial model:** wallet/pay-as-you-go and subscriptions.
-- **Deployment:** automated provisioning on managed hosting nodes.
-- **Initial environment:** isolated staging.
-- **Branding and infrastructure:** independent from Vectra-XMD and Jamrose.
+- First-party and third-party bot catalogue; third-party publishing requires review and approval.
+- Individual accounts and business/team organizations.
+- Wallet/pay-as-you-go and subscriptions.
+- Automated provisioning on managed hosting nodes.
+- Initial environment: isolated staging.
+- Independent branding, codebase and infrastructure; no reuse of Vectra-XMD production.
 
-## Core architecture
-
-The platform separates its **control plane** (identity, catalogue, billing, scheduling, administration) from its **data plane** (isolated customer workloads on hosting nodes). Node agents expose narrow authenticated operations; they must never expose a public Docker socket or unrestricted host shell.
-
-## Planned technology
-
-- TypeScript / Node.js API and services
-- Next.js customer and admin applications
-- PostgreSQL for durable application and financial records
-- Redis + BullMQ for asynchronous jobs
-- Docker for workload isolation
-- Nginx for ingress
-- GitHub Actions for CI and security checks
-
-Technology choices are initial defaults and will be validated during implementation.
-
-## Repository layout
+## Monorepo
 
 ```text
-apps/                 Customer web, admin web, API
-services/             Billing, deployment, scheduler, monitoring, notifications
-packages/             Shared auth, database, SDKs, validation and utilities
-node-agent/           Authenticated hosting-node agent
-bot-templates/        First-party and reviewed third-party adapters
-infrastructure/       Staging, Docker, proxy, database and monitoring
-docs/                 Architecture, security, API and operations
-tests/                Cross-service and platform integration tests
-.github/workflows/    Continuous integration and security automation
+apps/api/                 Fastify TypeScript API
+packages/db/              PostgreSQL schema and migrations
+services/                 Background services (planned)
+node-agent/                Restricted hosting-node agent (planned)
+infra/staging/             Isolated staging Compose template
+.github/workflows/         CI and automated checks
 ```
 
-## Safety boundaries
+## Current implementation
 
-- This repository and its staging environment are separate from existing Vectra-XMD production.
-- Never store credentials, WhatsApp session material, payment secrets, or customer data in Git.
-- Third-party bot code is untrusted until reviewed, scanned, and tested in isolation.
-- Wallet accounting uses an append-only ledger; payment notifications must be authenticated and idempotent.
-- Deployment failures must release reservations or issue a traceable refund.
-- Subscription expiry must not silently destroy a customer's WhatsApp session.
-- Never promise unlimited resources; enforce plan quotas and node capacity.
+- pnpm TypeScript workspace and API service scaffold.
+- Argon2id password hashing, short-lived signed access tokens and API/authentication rate limits.
+- Registration/login, user profile, organization creation/listing and role-protected membership routes.
+- Organization-scoped, idempotent deployment request records.
+- Protected node bootstrap registration endpoint; node execution agent is not yet implemented.
+- PostgreSQL schema, CI workflow and staging Compose template.
 
-## Development status
+**Important:** deployment requests are stored in PostgreSQL only. Scheduler, Docker provisioning agent, payment processing, customer UI and production ingress are not yet implemented. This is not ready for public production use.
 
-**Phase 0 — repository foundation.** Architecture and security baselines are being established. No customer workloads or production deployments are enabled.
+## Quick start
 
-See [the engineering specification](docs/architecture/engineering-specification.md) and [the implementation roadmap](docs/operations/implementation-roadmap.md).
+Requires Node.js 22+, pnpm 10+ and PostgreSQL 17+.
+
+1. Run `pnpm install`.
+2. Configure `apps/api/.env` from `apps/api/.env.example`.
+3. Apply the schema with `DATABASE_URL=... pnpm db:migrate`.
+4. Start the API using `pnpm dev:api`.
+5. Check `GET /health`.
+
+See the [engineering specification](docs/architecture/engineering-specification.md), [roadmap](docs/operations/implementation-roadmap.md), and [staging instructions](infra/staging/README.md).

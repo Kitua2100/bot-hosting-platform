@@ -1,0 +1,77 @@
+name: Deploy staging
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: botnexa-staging-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy reviewed main to staging
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - name: Checkout reviewed main
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+
+      - name: Configure pinned SSH host verification
+        env:
+          STAGING_SSH_PRIVATE_KEY: ${{ secrets.STAGING_SSH_PRIVATE_KEY }}
+          STAGING_KNOWN_HOSTS: ${{ secrets.STAGING_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d "$HOME/.ssh"
+          printf '%s\n' "$STAGING_SSH_PRIVATE_KEY" > "$HOME/.ssh/id_ed25519"
+          printf '%s\n' "$STAGING_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/id_ed25519" "$HOME/.ssh/known_hosts"
+
+      - name: Sync reviewed source to isolated staging directory
+        env:
+          STAGING_SSH_HOST: ${{ secrets.STAGING_SSH_HOST }}
+          STAGING_SSH_USER: ${{ secrets.STAGING_SSH_USER }}
+        run: |
+          set -euo pipefail
+          test -n "$STAGING_SSH_HOST"
+          test -n "$STAGING_SSH_USER"
+          rsync -az --delete \
+            --exclude='.git/' \
+            --exclude='infra/staging/.env' \
+            -e "ssh -i $HOME/.ssh/id_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts" \
+            ./ "${STAGING_SSH_USER}@${STAGING_SSH_HOST}:/opt/botnexa-staging/"
+
+      - name: Build, migrate and deploy
+        env:
+          STAGING_SSH_HOST: ${{ secrets.STAGING_SSH_HOST }}
+          STAGING_SSH_USER: ${{ secrets.STAGING_SSH_USER }}
+        run: |
+          set -euo pipefail
+          ssh -i "$HOME/.ssh/id_ed25519" \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            "${STAGING_SSH_USER}@${STAGING_SSH_HOST}" 'bash -se' <<'REMOTE'
+          set -euo pipefail
+          cd /opt/botnexa-staging
+          test -f infra/staging/.env
+          docker compose -f infra/staging/compose.yaml build api
+          docker compose -f infra/staging/compose.yaml run --rm migrate
+          docker compose -f infra/staging/compose.yaml up -d postgres redis api
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8787/health >/dev/null; then
+              curl -fsS http://127.0.0.1:8787/health
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "BotNexa staging health check failed" >&2
+          docker compose -f infra/staging/compose.yaml logs --tail=100 api
+          exit 1
+          REMOTE

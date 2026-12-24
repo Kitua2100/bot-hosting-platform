@@ -1,22 +1,21 @@
-# Security Policy
+# BotNexa Security Policy
 
 ## Scope
 
-This project handles customer identities, hosted workloads, WhatsApp linked-device sessions, and payment records. Security issues affecting tenant isolation, authentication, node-agent authorization, container boundaries, secrets, billing integrity, or customer data are high priority.
+BotNexa handles customer identities, hosted workloads, linked-device sessions and payment records. Tenant isolation, authentication, node authorization, container boundaries, secrets, billing integrity and customer data are high-priority security areas.
 
 ## Reporting
 
-Please do not publish exploitable vulnerabilities, credentials, session data, or customer information in public issues. Report suspected vulnerabilities privately to the repository maintainers through GitHub's private vulnerability reporting feature when enabled.
+Do not publish exploitable vulnerabilities, credentials, session data or customer information in public issues. Report suspected vulnerabilities privately to the repository owner.
 
-Include affected component, impact, reproduction steps, and any safe proof of concept. Do not access or modify other customers' data while investigating.
+## Baseline controls
 
-## Baseline requirements
+- Never commit secrets, WhatsApp session files, payment credentials or customer data.
+- Use Argon2id password hashes and short-lived signed access tokens.
+- Enforce organization membership and role checks on every tenant-scoped API operation.
+- Keep node bootstrap credentials out of source control; store only hashed node agent tokens.
+- Do not expose Docker sockets, host shells, PostgreSQL or Redis to customers or the public internet.
+- Treat third-party bot images as untrusted and require review before catalogue publication.
+- Keep staging credentials and infrastructure separate from every existing production service.
 
-- Enforce tenant authorization on every customer-scoped API operation.
-- Encrypt sensitive session material and secrets at rest; never log them.
-- Authenticate and authorize node-agent commands; use narrowly scoped operations.
-- Run customer and third-party workloads with least privilege and resource limits.
-- Do not mount the host Docker socket into customer workloads.
-- Verify payment-provider signatures and make callbacks idempotent.
-- Keep immutable audit records for privileged and financial operations.
-- Scan dependencies, source, and container images in CI.
+The initial API is a development foundation, not a production security certification. Before public launch add refresh-token rotation, email verification, password reset, MFA, login rate limiting, CSRF protection for cookie sessions, comprehensive audit coverage, node mTLS, and independent security review.

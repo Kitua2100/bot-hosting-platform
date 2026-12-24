@@ -1,0 +1,10 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+  - "services/*"
+  - "node-agent"
+
+# Explicitly allow required native/tooling build scripts during CI and image builds.
+onlyBuiltDependencies:
+  - argon2
+  - esbuild
