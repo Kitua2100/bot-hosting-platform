@@ -1,5 +1,6 @@
 import Fastify from "fastify";
 import cors from "@fastify/cors";
+import rateLimit from "@fastify/rate-limit";
 import argon2 from "argon2";
 import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
@@ -10,11 +11,17 @@ import { issueToken, newOpaqueToken, hashToken } from "./security.js";
 
 const app = Fastify({ logger: true, trustProxy: config.TRUST_PROXY === "true", bodyLimit: 1_048_576 });
 await app.register(cors, { origin: config.CORS_ORIGIN.split(",").map(v => v.trim()), credentials: true });
+await app.register(rateLimit, {
+  global: true,
+  max: 300,
+  timeWindow: "1 minute",
+  errorResponseBuilder: () => ({ error: "rate_limit_exceeded" }),
+});
 app.decorateRequest("principal", null);
 
 app.get("/health", async () => ({ status: "ok", service: "botnexa-api" }));
 
-app.post("/v1/auth/register", async (req, reply) => {
+app.post("/v1/auth/register", { config: { rateLimit: { max: 5, timeWindow: "1 minute" } } }, async (req, reply) => {
   const body = z.object({ email: z.string().email().max(254), password: z.string().min(12).max(128), displayName: z.string().trim().min(2).max(80) }).parse(req.body);
   const email = body.email.toLowerCase();
   const passwordHash = await argon2.hash(body.password, { type: argon2.argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 });
@@ -35,7 +42,7 @@ app.post("/v1/auth/register", async (req, reply) => {
   } finally { client.release(); }
 });
 
-app.post("/v1/auth/login", async (req, reply) => {
+app.post("/v1/auth/login", { config: { rateLimit: { max: 5, timeWindow: "1 minute" } } }, async (req, reply) => {
   const body = z.object({ email: z.string().email(), password: z.string().min(1).max(128) }).parse(req.body);
   const result = await db.query("SELECT id,email,password_hash,status FROM users WHERE email=$1", [body.email.toLowerCase()]);
   const user = result.rows[0];
