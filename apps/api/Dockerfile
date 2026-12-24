@@ -1,8 +1,9 @@
 FROM node:22-bookworm-slim AS build
 WORKDIR /workspace
 RUN corepack enable
-COPY package.json pnpm-workspace.yaml tsconfig.base.json pnpm-lock.yaml* ./
+COPY package.json pnpm-workspace.yaml tsconfig.base.json ./
 COPY apps/api/package.json apps/api/package.json
+COPY packages/db/package.json packages/db/package.json
 RUN pnpm install --filter @botnexa/api... --no-frozen-lockfile
 COPY apps/api apps/api
 RUN pnpm --filter @botnexa/api build
