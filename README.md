@@ -40,7 +40,7 @@ infra/staging/             Isolated staging Compose template
 ## Current implementation
 
 - pnpm TypeScript workspace and API service scaffold.
-- Argon2id password hashing and short-lived signed access tokens.
+- Argon2id password hashing, short-lived signed access tokens and API/authentication rate limits.
 - Registration/login, user profile, organization creation/listing and role-protected membership routes.
 - Organization-scoped, idempotent deployment request records.
 - Protected node bootstrap registration endpoint; node execution agent is not yet implemented.
