@@ -1,80 +1,41 @@
-# Implementation Roadmap
+# BotNexa Implementation Roadmap
 
-## Phase 0 — repository foundation
+## Phase 0 — foundation (in progress)
 
-- Establish monorepo conventions, TypeScript configuration, package manager, linting, formatting, and CI.
-- Add architecture, security, contribution, and operations documentation.
-- Configure branch protection and required checks when repository settings are available.
-- No customer workloads or production infrastructure.
+- [x] pnpm TypeScript workspace and API package.
+- [x] GitHub Actions CI, type checking and initial tests.
+- [x] PostgreSQL schema and staging Compose template.
+- [x] Initial authentication, organizations, membership and RBAC endpoints.
+- [ ] Branch protection and required checks.
 
-## Phase 1 — platform core
+## Phase 1 — identity hardening
 
-- PostgreSQL schema and migrations.
-- Redis and background-job conventions.
-- Authentication, session management, organization membership, RBAC.
-- Tenant isolation tests, audit events, API validation and rate limits.
-
-**Exit criteria:** automated tests prove users cannot read or mutate another tenant's records; migrations work from an empty staging database.
+Email verification, refresh-token rotation, secure logout/revocation, password reset, MFA, login throttling, session/device management, complete audit coverage, invitation tokens and acceptance workflow. Add PostgreSQL integration tests proving cross-tenant isolation.
 
 ## Phase 2 — dashboards and catalogue
 
-- Individual and organization onboarding.
-- Customer dashboard and admin dashboard.
-- Bot catalogue, version metadata, plan catalogue.
-- Deployment request and event history.
-
-**Exit criteria:** catalogue and account flows work in staging with authorization checks.
+Customer and admin web applications, organization switching, bot catalogue, version metadata, plans, deployment history and support.
 
 ## Phase 3 — hosting control plane
 
-- Node registration and authenticated node agent.
-- Capacity reporting and scheduler.
-- Restricted Docker provisioning, lifecycle operations, quotas, health checks.
-- Idempotent jobs, retries, cleanup and failure handling.
-
-**Exit criteria:** repeatable isolated test deployments; no public Docker socket; tenant isolation and resource-limit tests pass.
+Node registration and heartbeat, mutual authentication, capacity reports, scheduler, queue, reservation locking, restricted Docker provisioning, lifecycle operations, quotas, health checks, retries, cleanup and failure compensation. Implement a least-privilege node agent; never expose Docker socket or arbitrary shell.
 
 ## Phase 4 — first-party bot adapter
 
-- Stable bot SDK and adapter contract.
-- Vectra-XMD adapter in its own integration boundary.
-- Pairing, encrypted session persistence, reconnect, health and log redaction.
-
-**Exit criteria:** test sessions survive controlled restarts and upgrades without exposing credentials.
+Stable bot SDK and adapter contract. Add a Vectra-XMD adapter only through a documented integration boundary. Implement pairing, encrypted session persistence, reconnect, health and log redaction.
 
 ## Phase 5 — billing
 
-- Immutable wallet ledger and reservation workflow.
-- M-Pesa Daraja integration, verified callbacks, reconciliation.
-- Plans, subscriptions, renewal, grace period, expiry, refunds.
-- Reseller commissions after core ledger correctness is established.
-
-**Exit criteria:** duplicate, delayed, invalid, and failed payment callbacks cannot double-credit or mischarge customers.
+Immutable wallet ledger, reservations, M-Pesa Daraja integration, authenticated callbacks, reconciliation, plans, subscriptions, renewal, grace periods and refunds. Add reseller commissions only after ledger correctness is proven.
 
 ## Phase 6 — reviewed marketplace
 
-- Developer submissions and version provenance.
-- Isolated build/test pipeline and security scanning.
-- Maintainer approval, signed releases, publication and rollback.
+Developer submissions, provenance, isolated build/test, security scanning, maintainer approval, signed releases, publication and rollback.
 
-**Exit criteria:** unapproved third-party versions cannot become customer-deployable.
+## Phase 7 — staging and production readiness
 
-## Phase 7 — reseller capabilities
+Deploy to dedicated staging infrastructure, configure DNS/TLS, secrets, backups, monitoring, incident response, penetration testing and disaster recovery. Production requires explicit approval and remains isolated from other products.
 
-- Reseller onboarding, referral tracking, API keys and scoped access.
-- Commission calculation, reporting, and payout controls.
+## Required tests
 
-## Phase 8 — production readiness
-
-- Multi-node failover and capacity planning.
-- Encrypted backups and tested restoration.
-- Incident response, penetration testing, monitoring and disaster recovery.
-- Explicit production launch approval.
-
-## Required cross-cutting tests
-
-Authentication and authorization; cross-tenant isolation; deployment idempotency; container isolation; node compromise boundaries; session persistence; payment replay and reconciliation; refunds; subscription expiry; marketplace approval gates; backup restoration; rate limits; and load behavior.
-
-## Branch strategy
-
-Use `main` for reviewed stable work and short-lived branches such as `feat/*`, `fix/*`, `security/*`, and `docs/*`. Add `develop` only if the team adopts a long-lived integration branch. Require CI and review before merging sensitive changes.
+Authentication and authorization; cross-tenant isolation; deployment idempotency; container isolation; node compromise boundaries; session persistence; payment replay/reconciliation; refunds; subscription expiry; marketplace approval gates; backup restoration; rate limits; and load behavior.
