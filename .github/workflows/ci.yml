@@ -17,6 +17,24 @@ jobs:
   api:
     name: API (Node ${{ matrix.node-version }})
     runs-on: ubuntu-latest
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://botnexa:botnexa@127.0.0.1:5432/botnexa_test
+      JWT_SECRET: integration-test-secret-with-more-than-32-characters
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: botnexa_test
+          POSTGRES_USER: botnexa
+          POSTGRES_PASSWORD: botnexa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U botnexa -d botnexa_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
     strategy:
       fail-fast: false
       matrix:
