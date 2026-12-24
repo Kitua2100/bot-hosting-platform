@@ -14,6 +14,8 @@ RUN groupadd --system --gid 10001 botnexa && useradd --system --uid 10001 --gid 
 COPY apps/api/package.json ./package.json
 RUN npm install --omit=dev --ignore-scripts=false
 COPY --from=build --chown=botnexa:botnexa /workspace/apps/api/dist ./dist
+COPY --chown=botnexa:botnexa packages/db/scripts/migrate.mjs ./db/migrate.mjs
+COPY --chown=botnexa:botnexa packages/db/migrations ./db/migrations
 USER botnexa
 EXPOSE 8787
 CMD ["node","dist/server.js"]
