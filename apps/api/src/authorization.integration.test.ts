@@ -120,4 +120,18 @@ describe("organization authorization and tenant isolation", () => {
     expect(memberRead.statusCode).toBe(200);
     expect(memberRead.json().deployments).toHaveLength(1);
   });
+  it("rate limits repeated authentication attempts", async () => {
+    const attempts = await Promise.all(
+      Array.from({ length: 6 }, () =>
+        app.inject({
+          method: "POST",
+          url: "/v1/auth/login",
+          payload: { email: "missing@example.test", password: "not-the-password" },
+        }),
+      ),
+    );
+    expect(attempts.slice(0, 5).every((response) => response.statusCode === 401)).toBe(true);
+    expect(attempts[5].statusCode).toBe(429);
+  });
+
 });
