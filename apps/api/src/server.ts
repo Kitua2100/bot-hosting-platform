@@ -150,7 +150,8 @@ app.post("/v1/internal/nodes/:nodeId/claim", async (req, reply) => {
 
 app.setErrorHandler((error, req, reply) => {
   req.log.error({ err: error }, "request failed");
-  const status = error.validation ? 400 : 500;
+  const hasValidationErrors = typeof error === "object" && error !== null && "validation" in error && Boolean(error.validation);
+  const status = hasValidationErrors ? 400 : 500;
   return reply.code(status).send({ error: status === 400 ? "invalid_request" : "internal_error" });
 });
 
