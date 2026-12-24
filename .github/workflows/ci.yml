@@ -66,5 +66,13 @@ jobs:
       - name: Test
         run: pnpm --filter @botnexa/api test
 
+      - name: Validate staging Compose configuration and API image
+        if: matrix.node-version == 22
+        run: |
+          cp infra/staging/.env.example infra/staging/.env
+          docker compose -f infra/staging/compose.yaml config --quiet
+          rm infra/staging/.env
+          docker build -f apps/api/Dockerfile -t botnexa-api:ci .
+
       - name: Dependency audit
         run: pnpm audit --audit-level=high
