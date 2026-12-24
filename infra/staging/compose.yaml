@@ -8,6 +8,7 @@ services:
       POSTGRES_USER: botnexa
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
     volumes: [postgres_data:/var/lib/postgresql/data]
+    ports: ["127.0.0.1:5432:5432"]
     networks: [private]
     healthcheck:
       test: [CMD-SHELL, pg_isready -U botnexa -d botnexa]
@@ -21,7 +22,7 @@ services:
     volumes: [redis_data:/data]
     networks: [private]
     healthcheck:
-      test: [CMD-SHELL, redis-cli -a "$$REDIS_PASSWORD" ping | grep -q PONG]
+      test: [CMD-SHELL, redis-cli -a "${REDIS_PASSWORD}" ping | grep -q PONG]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -33,6 +34,7 @@ services:
     env_file: .env
     environment:
       NODE_ENV: staging
+      PGSSL: "false"
       DATABASE_URL: postgresql://botnexa:${POSTGRES_PASSWORD}@postgres:5432/botnexa
     ports: ["127.0.0.1:8787:8787"]
     depends_on:
