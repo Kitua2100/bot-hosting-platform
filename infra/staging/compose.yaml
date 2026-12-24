@@ -21,12 +21,14 @@ services:
     volumes: [redis_data:/data]
     networks: [private]
     healthcheck:
-      test: [CMD, redis-cli, -a, ${REDIS_PASSWORD}, ping]
+      test: [CMD-SHELL, redis-cli -a "$$REDIS_PASSWORD" ping | grep -q PONG]
       interval: 10s
       timeout: 5s
       retries: 10
   api:
-    build: ../../apps/api
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
     restart: unless-stopped
     env_file: .env
     environment:
