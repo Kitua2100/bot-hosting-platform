@@ -3,7 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "packageManager": "pnpm@10.26.0",
-  "engines": { "node": ">=22.0.0" },
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "scripts": {
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
@@ -12,5 +14,14 @@
     "dev:api": "pnpm --filter @botnexa/api dev",
     "db:migrate": "pnpm --filter @botnexa/db migrate"
   },
-  "devDependencies": { "prettier": "^3.6.2", "typescript": "^5.9.3", "vitest": "^3.2.4" }
+  "devDependencies": {
+    "prettier": "^3.6.2",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  },
+  "pnpm": {
+    "overrides": {
+      "tinypool": "^2.1.2"
+    }
+  }
 }
