@@ -21,5 +21,6 @@ jobs:
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --no-frozen-lockfile
       - run: pnpm --filter @botnexa/api typecheck
+      - run: pnpm --filter @botnexa/api build
       - run: pnpm --filter @botnexa/api test
       - run: pnpm audit --audit-level=high
