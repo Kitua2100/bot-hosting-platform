@@ -26,7 +26,23 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+  migrate:
+    image: botnexa-api:staging
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+    env_file: .env
+    environment:
+      NODE_ENV: staging
+      PGSSL: "false"
+      DATABASE_URL: postgresql://botnexa:${POSTGRES_PASSWORD}@postgres:5432/botnexa
+    command: ["node", "/app/db/migrate.mjs"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [private]
+    restart: "no"
   api:
+    image: botnexa-api:staging
     build:
       context: ../..
       dockerfile: apps/api/Dockerfile
